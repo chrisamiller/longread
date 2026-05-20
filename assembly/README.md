@@ -1,0 +1,1 @@
+Transcript assembly pipeline with ESPRESSO and companion scripts.  Assumes an LSF cluster, but could be easily adapted to SLURM or others.  The main bash script is in assemble_transcripts.sh. A beta version of this workflow using nextflow can be found at https://github.com/chrisamiller/isoformdiscovery

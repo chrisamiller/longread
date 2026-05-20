@@ -1,0 +1,1 @@
+Parameters when using FragPipe v22 to search for evidence of novel transcript translation.  All data used was from Kramer, et. al. (https://pubmed.ncbi.nlm.nih.gov/35895896/) and are available in the MassIVE database (MassIVE IDs: MSV00089012 [TMT], MSV000089029 [LFQ]), as described in that publication.
