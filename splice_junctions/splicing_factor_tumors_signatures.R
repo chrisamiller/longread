@@ -9,7 +9,7 @@ suppressPackageStartupMessages({
 
 ## input files
 ENRICHMENT_TSV <- "../tx_enrichment/splicing_factor_tumors_enrichment_all.tsv"
-GTF_FILE       <- "../assembly_plus_ensembl95.gtf.gz"
+GTF_FILE       <- "../assembly_plus_ensembl95.gtf.bz2"
 FASTA_FILE     <- "../b38.fa.gz"
 FILTER_PY      <- "filter_gtf.py"
 OUTFILE        <- "splicing_factor_tumors_signatures.tsv"

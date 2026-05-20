@@ -10,7 +10,7 @@ Usage:
   python3 filter_gtf.py <gtf_file> <tx_ids_file> <out_enriched> <out_ens_exons>
 
 Arguments:
-  gtf_file      Path to the full GTF (may be gzipped with .gz extension)
+  gtf_file      Path to the full GTF (may be compressed: .gz or .bz2)
   tx_ids_file   One transcript ID per line (plain text)
   out_enriched  Output path for enriched-transcript GTF lines
   out_ens_exons Output path for Ensembl exon GTF lines
@@ -19,10 +19,15 @@ Arguments:
 import sys
 import re
 import gzip
+import bz2
 import time
 
 def open_maybe_gz(path):
-    return gzip.open(path, "rt") if path.endswith(".gz") else open(path, "r")
+    if path.endswith(".gz"):
+        return gzip.open(path, "rt")
+    if path.endswith(".bz2"):
+        return bz2.open(path, "rt")
+    return open(path, "r")
 
 def extract_tx_id(attrs):
     """Return the transcript_id value from a GTF attribute string, or None."""
