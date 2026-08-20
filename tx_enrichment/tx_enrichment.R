@@ -32,6 +32,12 @@ esp <- fread("../expression_matrix_cpm.tsv.gz", header = TRUE)
 sample_cols <- setdiff(names(esp), c("transcript_ID", "transcript_name", "gene_ID"))
 cat(sprintf("Loaded: %d isoforms x %d samples\n", nrow(esp), length(sample_cols)))
 
+## Exclude mobilized CD34 samples from all comparisons
+EXCLUDE_SAMPLES <- c("CD34-RO03938-dn", "CD34-RO03958-dn")
+sample_cols <- setdiff(sample_cols, EXCLUDE_SAMPLES)
+cat(sprintf("Excluding %d sample(s): %s\n", length(EXCLUDE_SAMPLES), paste(EXCLUDE_SAMPLES, collapse = ", ")))
+cat(sprintf("Remaining: %d isoforms x %d samples\n", nrow(esp), length(sample_cols)))
+
 esp_mat          <- as.matrix(esp[, ..sample_cols])
 colnames(esp_mat) <- sample_cols
 transcript_ids   <- esp$transcript_ID
@@ -90,20 +96,101 @@ build_populations <- function() {
   )
 }
 
+## the 4 named splicing-factor-mutant groups, shared by build_splicing_factor_tumors()
+## and build_splicing_factor_summary() so their group definitions can't drift apart
+named_splice_groups <- function() {
+  list(
+    SRSF2      = get_class_cols("SRSF2"),
+    SF3B1      = get_class_cols("SF3B1"),
+    U2AF1_S34  = get_class_cols("U2AF1_S34"),
+    U2AF1_Q157 = get_class_cols("U2AF1_Q157P")
+  )
+}
+
 #all splicing-factor mutant tumors + other tumors in separate groups
 build_splicing_factor_tumors <- function() {
-  srsf2_cols  <- get_class_cols("SRSF2")
-  sf3b1_cols  <- get_class_cols("SF3B1")
-  u2af1s_cols <- get_class_cols("U2AF1_S34")
-  u2af1q_cols <- get_class_cols("U2AF1_Q157P")
-  named_cols  <- c(srsf2_cols, sf3b1_cols, u2af1s_cols, u2af1q_cols)
-  list(
-    SRSF2      = srsf2_cols,
-    SF3B1      = sf3b1_cols,
-    U2AF1_S34  = u2af1s_cols,
-    U2AF1_Q157 = u2af1q_cols,
-    OtherAML   = setdiff(tumor_cols, named_cols)
-  )
+  named      <- named_splice_groups()
+  named_cols <- unlist(named, use.names = FALSE)
+  c(named, list(OtherAML = setdiff(tumor_cols, named_cols)))
+}
+
+## summary table: for each group, how many tx are detected/enriched
+## and how many are unique, as compared to all samples, or non-splice AML/normal
+build_splicing_factor_summary <- function() {
+  named          <- named_splice_groups()
+  named_cols     <- unlist(named, use.names = FALSE)
+  other_aml_cols <- setdiff(tumor_cols, named_cols)
+  use_cores      <- min(N_CORES, length(named))
+
+  cat(sprintf("\n[splicing_factor_tumors summary] Running %d group comparisons on %d core(s)...\n",
+              length(named), use_cores))
+
+  rows <- mclapply(names(named), function(grp_name) {
+    group_samps <- named[[grp_name]]
+    cat(sprintf("  [summary] %s (n=%d)\n", grp_name, length(group_samps)))
+
+    ## tx_detected: transcripts with any detectable expression in this group alone
+    tx_detected <- sum(rowSums(esp_mat[, group_samps, drop = FALSE] > 0) >= 1)
+
+    ## comparator A: every other sample in the dataset (other splice groups + OtherAML + normal)
+    comparator_A <- setdiff(c(tumor_cols, normal_cols), group_samps)
+    res_A        <- classify_group(esp_mat, group_samps, comparator_A, transcript_ids, gene_ids)
+    tx_enriched  <- sum(res_A$category %in% c("enriched_in", "specific_to"))
+    unique_all   <- sum(res_A$category == "specific_to")
+
+    ## comparator B: non-splice-AML (OtherAML) + normal only, excluding other splice groups
+    comparator_B     <- c(other_aml_cols, normal_cols)
+    res_B            <- classify_group(esp_mat, group_samps, comparator_B, transcript_ids, gene_ids)
+    unique_nonsplice <- sum(res_B$category == "specific_to")
+
+    fmt_pct <- function(n) sprintf("%d (%.2f%%)", n, if (tx_enriched > 0) 100 * n / tx_enriched else 0)
+
+    data.table(
+      group       = grp_name,
+      tx_detected = tx_detected,
+      tx_enriched = tx_enriched,
+      `enriched_unique vs all other samples`        = fmt_pct(unique_all),
+      `enriched_unique vs non-splice-AML or normal` = fmt_pct(unique_nonsplice)
+    )
+  }, mc.cores = use_cores)
+
+  rbindlist(rows)
+}
+
+## Quick report - acrossall 4 splicing-factor-mutant groups: what fraction of tx
+## observed in these samples are not seen in any non-spliceosome-altered sample
+## (OtherAML + normal)? Also pulls out transcripts private to a single genotype
+## vs. shared across all the groups.
+report_splice_specific_pct <- function() {
+  named               <- named_splice_groups()
+  other_aml_cols      <- setdiff(tumor_cols, unlist(named, use.names = FALSE))
+  nonspliceosome_cols <- c(other_aml_cols, normal_cols)
+
+  ## per-genotype detection (>=1 sample of that genotype), and how many of the 4
+  ## genotypes detect each transcript at all
+  det_by_geno          <- sapply(named, function(cols) rowSums(esp_mat[, cols, drop = FALSE] > 0) >= 1)
+  n_genotypes_detecting <- rowSums(det_by_geno)
+  det_splice            <- n_genotypes_detecting >= 1
+  det_other             <- rowSums(esp_mat[, nonspliceosome_cols, drop = FALSE] > 0) >= 1
+
+  tx_observed <- sum(det_splice)
+
+  ## "general": observed in any splicing-factor-mutant genotype, absent from all
+  ## non-spliceosome-altered samples
+  tx_unique     <- sum(det_splice & !det_other)
+  pct_unique    <- 100 * tx_unique / tx_observed
+
+  ## "genotype specific": observed in exactly ONE splicing-factor-mutant genotype
+  ## (not shared with the others), and likewise absent from all non-spliceosome-altered samples
+  tx_geno_specific  <- sum(n_genotypes_detecting == 1 & !det_other)
+  pct_geno_specific <- 100 * tx_geno_specific / tx_observed
+
+  cat(sprintf("Transcripts observed in splicing-factor-mutant samples: %d\n", tx_observed))
+  cat(sprintf("  ...genotype specific (private to one genotype, absent from non-spliceosome-altered samples): %d (%.2f%%)\n",
+              tx_geno_specific, pct_geno_specific))
+  cat(sprintf("  ...specific to splicing-factor-mutant samples in general (absent from non-spliceosome-altered samples): %d (%.2f%%)\n",
+              tx_unique, pct_unique))
+  invisible(list(pct_geno_specific = pct_geno_specific, pct_unique = pct_unique))
 }
 
 ##---- Classification ----
@@ -321,5 +408,13 @@ run_config("populations", build_populations())
 
 cat("\ntesting splicing_factor_tumors\n")
 run_config("splicing_factor_tumors", build_splicing_factor_tumors())
+
+cat("\nbuilding splicing_factor_tumors summary table\n")
+summary_dt <- build_splicing_factor_summary()
+fwrite(summary_dt, "splicing_factor_tumors_summary.tsv", sep = "\t")
+cat("Wrote splicing_factor_tumors_summary.tsv\n")
+
+cat("\ncomputing splicing-factor-mutant transcript specificity\n")
+report_splice_specific_pct()
 
 cat("\n\nCompleted\n")

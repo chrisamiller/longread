@@ -20,7 +20,7 @@ r_t2g     <- as.data.frame(msigdbr(species = "Homo sapiens", category = "C2", su
 go_bp_t2g <- as.data.frame(msigdbr(species = "Homo sapiens", category = "C5", subcategory = "GO:BP"))[, c("gs_name", "gene_symbol")]
 go_cc_t2g <- as.data.frame(msigdbr(species = "Homo sapiens", category = "C5", subcategory = "GO:CC"))[, c("gs_name", "gene_symbol")]
 go_mf_t2g <- as.data.frame(msigdbr(species = "Homo sapiens", category = "C5", subcategory = "GO:MF"))[, c("gs_name", "gene_symbol")]
-kegg_t2g  <- as.data.frame(msigdbr(species = "Homo sapiens", category = "C2", subcategory = "CP:KEGG"))[, c("gs_name", "gene_symbol")]
+kegg_t2g  <- as.data.frame(msigdbr(species = "Homo sapiens", category = "C2", subcategory = "CP:KEGG_LEGACY"))[, c("gs_name", "gene_symbol")]
 cat(sprintf("Hallmark: %d | Reactome: %d | GO BP: %d | GO CC: %d | GO MF: %d | KEGG: %d\n",
             length(unique(h_t2g$gs_name)), length(unique(r_t2g$gs_name)),
             length(unique(go_bp_t2g$gs_name)), length(unique(go_cc_t2g$gs_name)),
