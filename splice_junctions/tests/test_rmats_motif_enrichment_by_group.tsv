@@ -1,0 +1,5 @@
+test	group	n_group_elig	pct_group	n_control_elig	pct_control	fisher_p	fisher_padj
+SRSF2_CCNG	SRSF2	2	50	1	0		
+SF3B1_cryptic	SF3B1	1	100	1	100		
+U2AF1_S34_CAG	U2AF1_S34	1	100	0			
+U2AF1_Q157_G+1	U2AF1_Q157	1	100	1	0		

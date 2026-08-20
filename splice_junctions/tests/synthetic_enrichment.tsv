@@ -1,0 +1,7 @@
+gene_ID	transcript_ID	group_frac	mean_group	mean_other	log2fc	pval	padj	category	group	n_group	n_other	gene_symbol
+	ESPRESSO:6:0:0	0.3	0.2	0.05	2.0	0.001	0.01	enriched_in	SRSF2	10	10	
+	ESPRESSO:8:0:0	0.3	0.2	0.05	2.0	0.001	0.01	enriched_in	SRSF2	10	10	
+	ESPRESSO:2:0:0	0.3	0.2	0.05	2.0	0.001	0.01	enriched_in	SF3B1	10	10	
+	ESPRESSO:3:0:0	0.3	0.2	0.05	2.0	0.001	0.01	enriched_in	U2AF1_S34	10	10	
+	ESPRESSO:13:0:0	0.3	0.2	0.05	2.0	0.001	0.01	enriched_in	U2AF1_Q157	10	10	
+	ESPRESSO:10:0:0	0.3	0.2	0.05	2.0	0.001	0.01	enriched_in	OtherAML	10	10	

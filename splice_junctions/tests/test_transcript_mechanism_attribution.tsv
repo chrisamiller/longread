@@ -1,0 +1,5 @@
+group	mechanism	tx_enriched_novel	tx_with_eligible_junctions	junc_matching_pattern	pct_matching	ctrl_tx_with_eligible_junctions	ctrl_junc_matching_pattern	ctrl_pct_matching	pvalue
+SF3B1	SF3B1	1	1	1	100	0	0		
+SRSF2	SRSF2	2	2	1	50	0	0		
+U2AF1_S34	U2AF1_S34	1	1	1	100	0	0		
+U2AF1_Q157	U2AF1_Q157	1	1	1	100	0	0		
