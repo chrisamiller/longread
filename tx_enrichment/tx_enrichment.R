@@ -325,24 +325,30 @@ make_volcano <- function(res_dt, grp_name, n_group, n_other) {
 }
 
 ##make a barplot with a summary per group of the different categories
-make_summary_bar <- function(enrichment_all_dt, config_label) {
+make_summary_bar <- function(enrichment_all_dt, config_label, novel_only = FALSE) {
   cnt <- enrichment_all_dt[, .N, by = .(group, category)]
   grp_order <- unique(enrichment_all_dt$group)
   cnt[, group    := factor(group,    levels = rev(grp_order))]
   cnt[, category := factor(category, levels = rev(cat_levels))]
 
+  title_txt <- sprintf(
+    if (novel_only) "%s: Novel Transcript counts per group and category"
+    else            "%s: Transcript counts per group and category",
+    config_label
+  )
+
   ggplot(cnt, aes(x = N, y = group, fill = category)) +
     geom_bar(stat = "identity", position = "stack") +
     scale_fill_manual(values = cat_colors, limits = rev(cat_levels), name = "Category") +
     labs(
-      title = sprintf("%s: Transcript counts per group and category", config_label),
+      title = title_txt,
       x = "Number of transcripts", y = NULL
     ) +
     theme_classic(base_size = 11)
 }
 
 ## ---- Main function -----
-run_config <- function(config_label, groups_list) {
+run_config <- function(config_label, groups_list, novel_summary_only = FALSE) {
   all_sample_ids <- unlist(groups_list, use.names = FALSE)
   ## Run all group comparisons in parallel — each is independent
   n_grps     <- length(groups_list)
@@ -385,10 +391,12 @@ run_config <- function(config_label, groups_list) {
   pdf(pdf_path, width = 10, height = 5)
 
   ## Summary bar chart — all categories, non-NS only, enriched/specific only
-  print(make_summary_bar(enrichment_all, config_label))
-  print(make_summary_bar(enrichment_all[category != "NS"], config_label))
-  print(make_summary_bar(enrichment_all[category %in% c("enriched_in", "specific_to")], config_label))
-  print(make_summary_bar(enrichment_all[category == "specific_to"], config_label))
+  ## optionally restricted to novel (ESPRESSO) transcripts, excluding known/reference ones
+  summary_dt <- if (novel_summary_only) enrichment_all[grepl("^ESPRESSO", transcript_ID)] else enrichment_all
+  print(make_summary_bar(summary_dt, config_label, novel_only = novel_summary_only))
+  print(make_summary_bar(summary_dt[category != "NS"], config_label, novel_only = novel_summary_only))
+  print(make_summary_bar(summary_dt[category %in% c("enriched_in", "specific_to")], config_label, novel_only = novel_summary_only))
+  print(make_summary_bar(summary_dt[category == "specific_to"], config_label, novel_only = novel_summary_only))
 
   ##volcano plots
   for (grp_name in names(all_results)) {
@@ -404,10 +412,10 @@ run_config <- function(config_label, groups_list) {
 ## ── Run ────────────────────────────────────────────────────────────────────────
 
 cat("\ntesting populations\n")
-run_config("populations", build_populations())
+run_config("populations", build_populations(), novel_summary_only = TRUE)
 
 cat("\ntesting splicing_factor_tumors\n")
-run_config("splicing_factor_tumors", build_splicing_factor_tumors())
+run_config("splicing_factor_tumors", build_splicing_factor_tumors(), novel_summary_only = TRUE)
 
 cat("\nbuilding splicing_factor_tumors summary table\n")
 summary_dt <- build_splicing_factor_summary()
