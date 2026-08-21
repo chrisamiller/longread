@@ -14,7 +14,7 @@ wget https://storage.googleapis.com/leylab_public/b38.fa.gz
 wget https://storage.googleapis.com/leylab_public/b38.fa.gz.fai
 ```
 
-3) Run the R scripts in each directory. tx_enrichment has to be run before splice_junctions
+3) Run the R scripts in each directory. `tx_enrichment` scripts have to be run before `splice_junctions`
 
 
 | Folder/File |  Description |
@@ -29,6 +29,17 @@ wget https://storage.googleapis.com/leylab_public/b38.fa.gz.fai
 | assembly/ | Pipeline used for transcript assembly|
 | nmd | nonsense-mediated-decay analyses |
 | peptide_search | parameters for running FragPipe to search for novel peptides|
+| shortread | short read assembly for comparison |
 | splice_junctions | characterizing the splice junctions of novel transcripts identified in tx_enrichment |
 | tx_enrichment | identifying transcripts enriched in populations/tumor subsets |
+| unfiltered_data | raw assembled transcripts before SQANTI-based filtering |
 
+
+
+To install packages required by the R scripts:
+
+```
+install.packages(c("tidyverse", "data.table", "ggplot2", "ggrepel", "patchwork", "scales", "matrixTests", "msigdbr"))
+
+BiocManager::install(c("edgeR", "AnnotationDbi", "org.Hs.eg.db", "rtracklayer", "Rsamtools", "Biostrings", "clusterProfiler"))
+```
